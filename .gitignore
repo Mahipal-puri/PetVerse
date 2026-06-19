@@ -28,3 +28,7 @@ Thumbs.db
 
 # Brief PDF (excluded from source control by request)
 PetVerse_Client_Approval_Report.pdf
+
+# Supabase CLI artifacts
+supabase/.branches/
+supabase/.temp/

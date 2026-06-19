@@ -1,0 +1,14 @@
+# Supabase CLI project config.
+# Used by `supabase` CLI for local dev, function deploys, schema sync, etc.
+# Per-environment overrides live in supabase/.branches/<branch>/config.toml (gitignored).
+
+project_id = "fvuskzevswzttrlkibmu"
+
+# ── Edge Functions ─────────────────────────────────────────────────────────
+# Each [functions.<name>] block can set:
+#   verify_jwt: when true (default), Supabase validates the user JWT before
+#               your handler runs. Keep true when using withSupabase auth:'user'.
+#               Set false when using auth:'publishable', 'secret', or 'none'.
+
+[functions.hello]
+verify_jwt = true

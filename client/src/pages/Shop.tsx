@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, SlidersHorizontal } from 'lucide-react';
+import { Search, SlidersHorizontal, Loader2, Database } from 'lucide-react';
 import { Input } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
 import { ProductCard } from '@/components/ProductCard';
 import { EmptyState } from '@/components/EmptyState';
 import { BlurFadeIn } from '@/components/ui/BlurFadeIn';
-import { products } from '@/data/products';
+import { useProducts } from '@/data/useProducts';
 import type { ProductCategory } from '@/types';
 import { cn } from '@/lib/utils';
 
@@ -20,6 +20,7 @@ const categoryOptions: Array<ProductCategory | 'All'> = [
 ];
 
 export function Shop() {
+  const { data: products, loading, usingFallback } = useProducts();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<ProductCategory | 'All'>('All');
   const [maxPrice, setMaxPrice] = useState(5000);
@@ -32,15 +33,29 @@ export function Shop() {
         p.price <= maxPrice &&
         (!q || p.name.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q)),
     );
-  }, [query, category, maxPrice]);
+  }, [query, category, maxPrice, products]);
 
   return (
     <div className="container-pad py-10">
       <BlurFadeIn>
         <div className="mb-8">
           <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 mb-2">Pet Shop</h1>
-          <p className="text-gray-600">
-            {products.length} curated products for food, fun, health and grooming.
+          <p className="text-gray-600 flex items-center gap-2 flex-wrap">
+            {loading ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin text-brand-500" />
+                Loading products…
+              </>
+            ) : (
+              <>
+                {products.length} curated products for food, fun, health and grooming.
+                {usingFallback && (
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 bg-amber-50 ring-1 ring-amber-200 px-2 py-0.5 rounded-full">
+                    <Database className="w-3 h-3" /> demo data
+                  </span>
+                )}
+              </>
+            )}
           </p>
         </div>
       </BlurFadeIn>
