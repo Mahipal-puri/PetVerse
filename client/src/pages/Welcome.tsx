@@ -11,18 +11,21 @@ import {
   AtSign,
   Eye,
   EyeOff,
+  Copy,
   CheckCircle2,
   ArrowRight,
-  Loader2,
   type LucideIcon,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input, Label } from '@/components/ui/Input';
-import { useAuth, ROLE_LABELS, ROLE_HOME } from '@/store/authStore';
+import {
+  useAuth,
+  ROLE_LABELS,
+  ROLE_HOME,
+  DEMO_CREDENTIALS,
+} from '@/store/authStore';
 import type { UserRole } from '@/types';
 import { cn } from '@/lib/utils';
-
-type Mode = 'signin' | 'signup';
 
 const roles: UserRole[] = [
   'super-admin',
@@ -58,40 +61,34 @@ const roleBlurb: Record<UserRole, string> = {
 
 export function Welcome() {
   const navigate = useNavigate();
-  const signInWithEmail = useAuth((s) => s.signInWithEmail);
-  const signUpWithEmail = useAuth((s) => s.signUpWithEmail);
+  const signIn = useAuth((s) => s.signIn);
 
-  const [mode, setMode] = useState<Mode>('signin');
   const [picked, setPicked] = useState<UserRole>('customer');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [username, setUsername] = useState(DEMO_CREDENTIALS.username);
+  const [password, setPassword] = useState(DEMO_CREDENTIALS.password);
   const [showPass, setShowPass] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState<'user' | 'pass' | null>(null);
 
-  async function handleSubmit(e: React.FormEvent) {
+  function copyValue(which: 'user' | 'pass') {
+    const v = which === 'user' ? DEMO_CREDENTIALS.username : DEMO_CREDENTIALS.password;
+    navigator.clipboard?.writeText(v);
+    setCopied(which);
+    window.setTimeout(() => setCopied(null), 1300);
+  }
+
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (
+      username.trim() !== DEMO_CREDENTIALS.username ||
+      password !== DEMO_CREDENTIALS.password
+    ) {
+      setError('Username or password incorrect. Use the demo credentials shown above.');
+      return;
+    }
     setError(null);
-
-    if (!email.trim() || password.length < 6) {
-      setError('Enter a valid email and a password of at least 6 characters.');
-      return;
-    }
-
-    setBusy(true);
-    const result =
-      mode === 'signin'
-        ? await signInWithEmail(email.trim(), password)
-        : await signUpWithEmail(email.trim(), password, picked);
-    setBusy(false);
-
-    if (result.error) {
-      setError(result.error);
-      return;
-    }
-
-    const dest = ROLE_HOME[useAuth.getState().role];
-    navigate(dest);
+    signIn(picked);
+    navigate(ROLE_HOME[picked]);
   }
 
   return (
@@ -114,15 +111,15 @@ export function Welcome() {
             every paw.
           </h1>
           <p className="text-white/75 text-lg max-w-md leading-relaxed">
-            Real accounts now powered by Supabase. Pick a role when you sign up
-            and you'll land in the matching portal every time.
+            Sign in as any of the five PetVerse roles and explore the matching portal.
+            Same credentials, five entirely different experiences.
           </p>
 
           <ul className="mt-8 space-y-2.5 text-sm text-white/80">
             {[
-              'Email + password sign-in via Supabase Auth',
-              'Role saved to your account (Customer, Vet, Manager…)',
-              'Switch viewing role anytime from the bottom-left widget',
+              'Demo data preloaded for every role',
+              'Switch roles anytime from the bottom-left widget',
+              'All actions persist via local storage',
             ].map((line) => (
               <li key={line} className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-300 flex-shrink-0" />
@@ -136,7 +133,7 @@ export function Welcome() {
         <div className="absolute -top-16 -left-16 w-72 h-72 rounded-full bg-rose-500/10 blur-3xl pointer-events-none" />
 
         <p className="text-xs text-white/40 relative">
-          © {new Date().getFullYear()} PetVerse
+          © {new Date().getFullYear()} PetVerse. Demo build.
         </p>
       </div>
 
@@ -150,91 +147,93 @@ export function Welcome() {
             <span className="text-lg font-display font-bold text-gray-900">PetVerse</span>
           </div>
 
-          {/* Mode tabs */}
-          <div className="inline-flex p-1 bg-gray-100 rounded-full mb-4">
-            <ModeTab active={mode === 'signin'} onClick={() => setMode('signin')}>
-              Sign in
-            </ModeTab>
-            <ModeTab active={mode === 'signup'} onClick={() => setMode('signup')}>
-              Create account
-            </ModeTab>
-          </div>
-
           <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-gray-900">
-            {mode === 'signin' ? 'Welcome back' : 'Choose your role'}
+            Choose your role
           </h2>
           <p className="text-sm text-gray-600 mt-1.5">
-            {mode === 'signin'
-              ? 'Sign in with your PetVerse account.'
-              : "Pick how you'll use PetVerse — we'll save it to your account."}
+            Pick how you'd like to enter PetVerse. The same demo credentials work for all five.
           </p>
 
-          {/* Role list only shown during signup */}
-          {mode === 'signup' && (
-            <ul className="mt-5 space-y-2">
-              {roles.map((r) => {
-                const Icon = roleIcons[r];
-                const isPicked = r === picked;
-                return (
-                  <li key={r}>
-                    <button
-                      type="button"
-                      onClick={() => setPicked(r)}
+          <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-800">
+              <LockKeyhole className="w-3.5 h-3.5" />
+              Shared demo credentials
+            </div>
+            <div className="grid grid-cols-2 gap-3 mt-3">
+              <CredentialPill
+                label="Username"
+                value={DEMO_CREDENTIALS.username}
+                copied={copied === 'user'}
+                onCopy={() => copyValue('user')}
+              />
+              <CredentialPill
+                label="Password"
+                value={DEMO_CREDENTIALS.password}
+                copied={copied === 'pass'}
+                onCopy={() => copyValue('pass')}
+              />
+            </div>
+          </div>
+
+          <ul className="mt-5 space-y-2">
+            {roles.map((r) => {
+              const Icon = roleIcons[r];
+              const isPicked = r === picked;
+              return (
+                <li key={r}>
+                  <button
+                    type="button"
+                    onClick={() => setPicked(r)}
+                    className={cn(
+                      'w-full flex items-center gap-3 px-3.5 py-3 rounded-xl border bg-white text-left transition-all',
+                      isPicked
+                        ? 'border-brand-500 ring-2 ring-brand-100 shadow-soft'
+                        : 'border-gray-200 hover:border-gray-300',
+                    )}
+                  >
+                    <span
                       className={cn(
-                        'w-full flex items-center gap-3 px-3.5 py-3 rounded-xl border bg-white text-left transition-all',
-                        isPicked
-                          ? 'border-brand-500 ring-2 ring-brand-100 shadow-soft'
-                          : 'border-gray-200 hover:border-gray-300',
+                        'grid place-items-center w-10 h-10 rounded-xl text-white bg-gradient-to-br flex-shrink-0',
+                        roleAccent[r],
                       )}
                     >
-                      <span
-                        className={cn(
-                          'grid place-items-center w-10 h-10 rounded-xl text-white bg-gradient-to-br flex-shrink-0',
-                          roleAccent[r],
-                        )}
-                      >
-                        <Icon className="w-4 h-4" />
-                      </span>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-semibold text-sm text-gray-900">
-                          {ROLE_LABELS[r]}
-                        </p>
-                        <p className="text-xs text-gray-500 truncate">{roleBlurb[r]}</p>
-                      </div>
-                      <span
-                        className={cn(
-                          'w-4 h-4 rounded-full border-2 flex-shrink-0',
-                          isPicked
-                            ? 'border-brand-500 bg-brand-500'
-                            : 'border-gray-300 bg-white',
-                        )}
-                      >
-                        {isPicked && (
-                          <CheckCircle2 className="w-full h-full text-white -m-0.5" />
-                        )}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+                      <Icon className="w-4 h-4" />
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold text-sm text-gray-900">
+                        {ROLE_LABELS[r]}
+                      </p>
+                      <p className="text-xs text-gray-500 truncate">{roleBlurb[r]}</p>
+                    </div>
+                    <span
+                      className={cn(
+                        'w-4 h-4 rounded-full border-2 flex-shrink-0',
+                        isPicked
+                          ? 'border-brand-500 bg-brand-500'
+                          : 'border-gray-300 bg-white',
+                      )}
+                    >
+                      {isPicked && (
+                        <CheckCircle2 className="w-full h-full text-white -m-0.5" />
+                      )}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
 
-          {/* Form */}
           <form onSubmit={handleSubmit} className="mt-5 space-y-3">
             <div>
-              <Label htmlFor="welcome-email">Email</Label>
+              <Label htmlFor="welcome-user">Username</Label>
               <div className="relative">
                 <AtSign className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                 <Input
-                  id="welcome-email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
+                  id="welcome-user"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
                   className="!pl-9"
-                  autoComplete="email"
-                  required
+                  autoComplete="username"
                 />
               </div>
             </div>
@@ -248,11 +247,8 @@ export function Welcome() {
                   type={showPass ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder={mode === 'signup' ? 'Pick a strong password' : 'Your password'}
                   className="!pl-9 !pr-10"
-                  autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-                  required
-                  minLength={6}
+                  autoComplete="current-password"
                 />
                 <button
                   type="button"
@@ -271,30 +267,13 @@ export function Welcome() {
               </p>
             )}
 
-            <Button
-              type="submit"
-              variant="primary"
-              className="w-full !h-11 mt-1"
-              disabled={busy}
-            >
-              {busy ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  {mode === 'signin' ? 'Signing in…' : 'Creating account…'}
-                </>
-              ) : (
-                <>
-                  {mode === 'signin'
-                    ? 'Sign in'
-                    : `Sign up as ${ROLE_LABELS[picked]}`}
-                  <ArrowRight className="w-4 h-4 ml-1" />
-                </>
-              )}
+            <Button type="submit" variant="primary" className="w-full !h-11 mt-1">
+              Sign in as {ROLE_LABELS[picked]}
+              <ArrowRight className="w-4 h-4 ml-1" />
             </Button>
 
             <p className="text-xs text-center text-gray-500">
-              Auth powered by Supabase · Email confirmation may be required depending on
-              your project settings.
+              Demo build · no real authentication · data is local to your browser.
             </p>
           </form>
         </div>
@@ -303,25 +282,34 @@ export function Welcome() {
   );
 }
 
-function ModeTab({
-  active,
-  onClick,
-  children,
+function CredentialPill({
+  label,
+  value,
+  copied,
+  onCopy,
 }: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
+  label: string;
+  value: string;
+  copied: boolean;
+  onCopy: () => void;
 }) {
   return (
     <button
       type="button"
-      onClick={onClick}
-      className={cn(
-        'px-4 py-1.5 text-sm font-semibold rounded-full transition-colors',
-        active ? 'bg-white text-gray-900 shadow-soft' : 'text-gray-600 hover:text-gray-900',
-      )}
+      onClick={onCopy}
+      className="group text-left rounded-xl bg-white ring-1 ring-amber-200 hover:ring-amber-400 px-3 py-2 transition-colors"
     >
-      {children}
+      <p className="text-[10px] font-bold uppercase tracking-wider text-amber-700">
+        {label}
+      </p>
+      <div className="flex items-center justify-between gap-2 mt-0.5">
+        <code className="font-mono text-sm text-gray-900 truncate">{value}</code>
+        {copied ? (
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+        ) : (
+          <Copy className="w-3.5 h-3.5 text-amber-700 group-hover:text-amber-900 flex-shrink-0" />
+        )}
+      </div>
     </button>
   );
 }

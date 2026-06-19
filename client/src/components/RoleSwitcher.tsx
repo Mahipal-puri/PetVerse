@@ -137,8 +137,8 @@ export function RoleSwitcher() {
                 </p>
               </div>
               <button
-                onClick={async () => {
-                  await signOut();
+                onClick={() => {
+                  signOut();
                   setOpen(false);
                   navigate('/welcome');
                 }}
